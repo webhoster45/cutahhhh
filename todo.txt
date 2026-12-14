@@ -1,0 +1,33 @@
+Phase 1 — Basic scraper
+- Accept a URL.
+- Fetch its HTML.
+- Extract title, description, headings and links.
+- Return the extracted data.
+Phase 2 — Actual crawler
+- Automatically follow discovered links.
+- Maintain a list of visited URLs.
+- Set maximum crawl depth.
+- Set maximum pages per crawl.
+Phase 3 — Redis integration
+- Use Redis Sets to track visited URLs.
+- Use Redis Lists or Streams to manage pending URLs.
+- Use TTL for temporary crawl state.
+- Prevent duplicate URL processing.
+Phase 4 — More advanced scraping
+- Crawl multiple pages concurrently.
+- Respect robots.txt and website crawl policies.
+- Implement request delays and per-domain concurrency limits.
+- Handle redirects, timeouts and failed requests.
+- Store crawl history.
+
+
+Don't start with Redis yet.
+
+Build a scraper that accepts one URL and extracts:
+- Page title
+- Meta description
+- All H1 headings
+- All H2 headings
+- All links
+- All image URLs
+Use Axios and Cheerio.
