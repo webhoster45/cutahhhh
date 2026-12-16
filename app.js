@@ -16,59 +16,74 @@ app.use(express.json());
 app.use(express.urlencoded({extended:true}))
 
 
-const userschema=new Schema({
+// const userschema=new Schema({
 
-})
-
-
-const MONGODB_URL=process.env.MONGODB_URL;
-const JWT_SECRET=process.env.JWT_SECRET;
-const PORT=process.env.PORT||3000;
-const Schema=mongoose.Schema;
-
-async function startapp(){
-  if(!MONGODB_URL || !JWT_SECRET) throw new Error('MongoDB URL or JWT secret is not defined in environment variables');
-  await Promise.all([
-    redispublisher.connect(),
-    redissubscriber.connect(),
-    mongoose.connect(MONGODB_URL).then(()=>console.log("MongoDB Connected✅"))
-  ])
-
- app.listen(PORT,()=>console.log(`Server running at PORT: ${PORT}`))
-}
-
-const redisopt={
-  url:process.env.REDIS_URL,
-  socket: {
-    reconnectStrategy: (retries) => Math.min(retries * 250, 3000)
-  }
-}
+// })
 
 
-const redispublisher=createClient(redisopt);
-const redissubscriber=createClient(redisopt);
+// const MONGODB_URL=process.env.MONGODB_URL;
+// const JWT_SECRET=process.env.JWT_SECRET;
+// const PORT=process.env.PORT||3000;
+// const Schema=mongoose.Schema;
 
-for(const client of [redispublisher,redissubscriber]){
-  client.on('error',(error)=>console.log('Redis Client Error',error.message));
-}
+// async function startapp(){
+//   if(!MONGODB_URL || !JWT_SECRET) throw new Error('MongoDB URL or JWT secret is not defined in environment variables');
+//   await Promise.all([
+//     redispublisher.connect(),
+//     redissubscriber.connect(),
+//     mongoose.connect(MONGODB_URL).then(()=>console.log("MongoDB Connected✅"))
+//   ])
 
-function requireredis(req,res,next){
-  if(redispublisher.isReady||redissubscriber.isReady) return next();
-  return res.status(503).json({message:"Redis is unavaliable"})
-}
+//  app.listen(PORT,()=>console.log(`Server running at PORT: ${PORT}`))
+// }
+
+// const redisopt={
+//   url:process.env.REDIS_URL,
+//   socket: {
+//     reconnectStrategy: (retries) => Math.min(retries * 250, 3000)
+//   }
+// }
+
+
+// const redispublisher=createClient(redisopt);
+// const redissubscriber=createClient(redisopt);
+
+// for(const client of [redispublisher,redissubscriber]){
+//   client.on('error',(error)=>console.log('Redis Client Error',error.message));
+// }
+
+// function requireredis(req,res,next){
+//   if(redispublisher.isReady||redissubscriber.isReady) return next();
+//   return res.status(503).json({message:"Redis is unavaliable"})
+// }
 
 
 async function stripurl(url){
 try{
-  const response=await fetch(url);
+  const response=await fetch(url,{
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+        'Upgrade-Insecure-Requests': '1'
+      }
+    });
   if(!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
   const html=await response.text();
-  const $=cheerio.load(html);
-
-
+  const loaded=cheerio.load(html);
+  
+  loaded('script,style,head,iframe,noscript').remove();
+  const cleantext=loaded('body').text().replace(/\s+/g,' ').trim();
+  return cleantext;
 
 }catch(err){
   console.log(err.message)
 }
 }
 
+stripurl('https://pinterest.com')
+.then(text=>console.log(text))
+.catch(err=>console.log(err.message)) 
