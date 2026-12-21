@@ -58,7 +58,9 @@ app.use(express.urlencoded({extended:true}))
 // }
 
 
-async function stripurl(url){
+async function stripurl(url,depth=0,visited=new Set()){
+if(depth > 1||visited.has(url))return null;
+visited.add(url)
 try{
   const response=await fetch(url,{
       headers: {
@@ -71,19 +73,36 @@ try{
         'Upgrade-Insecure-Requests': '1'
       }
     });
+
+
   if(!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
   const html=await response.text();
   const loaded=cheerio.load(html);
   
   loaded('script,style,head,iframe,noscript').remove();
   const cleantext=loaded('body').text().replace(/\s+/g,' ').trim();
-  return cleantext;
+  const title=loaded('title')
+  let headers=loaded(`h1, h2, h3, h4, h5, h6`)
+  
+  const deeper=[];
+  const links=loaded('a')
+  links.each(
+    (i,el)=>{
+           const href=loaded(el).attr('href');
+           if(!href||href.startsWith('#')||href.startsWith('javascript:')) return;
+    }
+);
+
+
+  
+
+  return { cleantext, headers: headers.text(), deeper, title: title.text() };
 
 }catch(err){
   console.log(err.message)
 }
 }
 
-stripurl('https://pinterest.com')
+stripurl('https://google.com')
 .then(text=>console.log(text))
 .catch(err=>console.log(err.message)) 
