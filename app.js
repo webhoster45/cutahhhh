@@ -57,6 +57,7 @@ app.use(express.urlencoded({extended:true}))
 //   return res.status(503).json({message:"Redis is unavaliable"})
 // }
 
+//RECONTINUTING THE TREND
 
 async function stripurl(url,depth=0,visited=new Set()){
 if(depth > 1||visited.has(url))return null;
