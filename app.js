@@ -58,6 +58,7 @@ app.use(express.urlencoded({extended:true}))
 // }
 
 //RECONTINUTING THE TREND
+//RECONTINUTING IT TWO
 
 async function stripurl(url,depth=0,visited=new Set()){
 if(depth > 1||visited.has(url))return null;
