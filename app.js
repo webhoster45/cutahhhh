@@ -81,9 +81,10 @@ try{
   const html=await response.text();
   const loaded=cheerio.load(html);
   
+  const title=loaded('title')
   loaded('script,style,head,iframe,noscript').remove();
   const cleantext=loaded('body').text().replace(/\s+/g,' ').trim();
-  const title=loaded('title')
+
   let headers=loaded(`h1, h2, h3, h4, h5, h6`)
   
   const deeper=[];
@@ -92,13 +93,24 @@ try{
     (i,el)=>{
            const href=loaded(el).attr('href');
            if(!href||href.startsWith('#')||href.startsWith('javascript:')) return;
+
+    try{
+      const fullurl=new URL(href,url).href;
+      if(fullurl.startsWith('http')) deeper.push(fullurl)
+    }catch{}
     }
 );
+ 
 
+ const subpages=[];
+ if(depth===0){
+  for(let i =0;i<Math.min(deeper.length,5);i++){
+    const res=await stripurl(deeper[i],depth+1,visited);
+    if(res) subpages.push(res)
+  }
+ }
 
-  
-
-  return { cleantext, headers: headers.text(), deeper, title: title.text() };
+  return { cleantext, headers: headers.text(), deeper:[...deeper], title: title.text() ,subpages};
 
 }catch(err){
   console.log(err.message)
@@ -106,5 +118,5 @@ try{
 }
 
 stripurl('https://google.com')
-.then(text=>console.log(text))
+.then(text => console.dir(text, { depth: null, maxArrayLength: null }))
 .catch(err=>console.log(err.message)) 
