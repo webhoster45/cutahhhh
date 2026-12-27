@@ -104,7 +104,7 @@ try{
 
  const subpages=[];
  if(depth===0){
-  for(let i =0;i<Math.min(deeper.length,5);i++){
+  for(let i =0;i<Math.min(deeper.length,30);i++){
     const res=await stripurl(deeper[i],depth+1,visited);
     if(res) subpages.push(res)
   }
@@ -120,3 +120,6 @@ try{
 stripurl('https://google.com')
 .then(text => console.dir(text, { depth: null, maxArrayLength: null }))
 .catch(err=>console.log(err.message)) 
+
+
+//MORE TESTS THEN MOVE TO STEP 2
