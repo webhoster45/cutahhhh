@@ -18,9 +18,12 @@ app.use(express.urlencoded({extended:true}))
 //Schema for user model
 
 const userschema=new Schema({
-
+  username:{type:String,required:true},
+  password:{type:String,required:true},
+  email:{type:String,required:true}
 })
 
+const User=mongoose.model('user',userschema)
 
 const MONGODB_URL=process.env.MONGODB_URL;
 const JWT_SECRET=process.env.JWT_SECRET;
@@ -57,6 +60,42 @@ function requireredis(req,res,next){
   if(redispublisher.isReady||redissubscriber.isReady) return next();
   return res.status(503).json({message:"Redis is unavaliable"})
 }
+
+
+const authmiddleware=(req,res,next)=>{
+try {
+  const authheader=req.headers.authorization;
+  if(!authheader) return res.status(401).json({message:"No token required"})
+  
+  const token=authheader.split(" ")[1]
+  if(!token) return res.status(401).json({message:"Invalid or Expired token"})
+  jwt.verify(token , JWT_SECRET,(err,decoded)=>{
+  if(err) return res.status(403).json({message:"Invalid or Expired token"});
+  req.user=decoded;
+  next()
+  })
+
+  
+
+} catch (error) {
+  return res.status(500).json({message:error})
+}
+}
+
+app.post('/registerorlogin',async(req,res)=>{
+  const {username,password}=req.body;
+  if(!username||!password) return res.status(400).json({message:"Missing Parameters"});
+  const existinguser=await User.findOne({username});
+
+  if(existinguser){
+   const compare=await bcrypt.compare(password,existinguser.password);
+   if(!compare) return res.status(400).json({message:"Invalid Credientials"})
+   const token=jwt.sign({username},JWT_SECRET)
+    return res.status(200).json({message:`Welcome back, "${username}"`,token})
+  }
+
+
+})
 
 
 
@@ -123,3 +162,4 @@ stripurl('https://google.com')
 .catch(err=>console.log(err.message)) 
 
 
+startapp()
