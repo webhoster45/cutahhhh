@@ -87,16 +87,39 @@ app.post('/registerorlogin',async(req,res)=>{
   if(!username||!password) return res.status(400).json({message:"Missing Parameters"});
   const existinguser=await User.findOne({username});
 
+   let token=null;
+
   if(existinguser){
    const compare=await bcrypt.compare(password,existinguser.password);
    if(!compare) return res.status(400).json({message:"Invalid Credientials"})
-   const token=jwt.sign({username},JWT_SECRET)
-    return res.status(200).json({message:`Welcome back, "${username}"`,token})
+
   }
+  else{
+   const hashedpassword=await bcrypt.hash(password,10);
+   await User.create({username,password:hashedpassword})
 
-
+  }
+  
+  token=jwt.sign({username},JWT_SECRET)
+  return res.status(200).json({message:`Welcome back, "${username}"`,token})
+  
 })
 
+
+app.post("/crawl",authmiddleware,async (req,res)=>{
+  try{
+  const {url,depth=0}=req.body;
+
+  if(!url||typeof url!=="string") {
+    return res.status(400).json({error:'A valid URL must be provided.'});
+  }
+  
+  const result=await stripurl(url,Number(depth));
+  return res.status(200).json(result)
+  }catch(err){
+    return res.status(500).json({err})
+  }
+})
 
 
 
@@ -157,9 +180,9 @@ try{
 }
 }
 
-stripurl('https://google.com')
-.then(text => console.dir(text, { depth: null, maxArrayLength: null }))
-.catch(err=>console.log(err.message)) 
+// stripurl('https://google.com')
+// .then(text => console.dir(text, { depth: null, maxArrayLength: null }))
+// .catch(err=>console.log(err.message)) 
 
 
 startapp()
